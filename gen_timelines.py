@@ -106,9 +106,23 @@ for name, (cls, kw) in PROTOCOLS.items():
     RAW[name] = run_all(cls, kw)
 print("LAST (mean):", {k: round(float(np.mean([len(h) for h in v]))) for k, v in RAW.items()})
 
-fig, ax = plt.subplots(2, 3, figsize=(17, 10))
+import os as _os
+PAPER = _os.environ.get('PAPER_TIMELINES') == '1'
+if PAPER:
+    # Print-size variant for the double-column paper (7in-wide figure*):
+    # bigger canvas + fonts so embedded text stays >=7pt in print.
+    HERE = _os.path.dirname(_os.path.abspath(__file__))
+    plt.rcParams.update({'font.size': 13, 'axes.titlesize': 14})
+    FIGSIZE, OUTFILE, LW, LEGFS = ((13, 7.5),
+                                   _os.path.join(HERE, 'internals', 'paper',
+                                                 'figs', 'fig_timelines.png'),
+                                   2.2, 10)
+else:
+    FIGSIZE, OUTFILE, LW, LEGFS = (17, 10), 'timelines.png', 1.8, 8
+
+fig, ax = plt.subplots(2, 3, figsize=FIGSIZE)
 fig.suptitle('Metric Timelines over Network Lifetime (N=100, m=0.1, a=2, 20 seeds)',
-             fontsize=14, fontweight='bold')
+             fontsize=14 if not PAPER else 16, fontweight='bold')
 
 panels = [
     (0, 0, 'Alive Nodes over Rounds', 'alive nodes', None, (0, 105)),
@@ -139,16 +153,16 @@ for r, c, title, ylab, mode, ylim in panels:
         else:  # Energy per Round
             x, y = mean_curve(RAW[name], 2)
             y = smooth(y)
-        a.plot(x, y, label=name, color=COLORS[name], linewidth=1.8)
+        a.plot(x, y, label=name, color=COLORS[name], linewidth=LW)
     a.set_title(title)
     a.set_xlabel('round')
     a.set_ylabel(ylab)
-    a.legend(fontsize=8)
+    a.legend(fontsize=LEGFS)
     a.grid(True, alpha=0.3)
     if ylim:
         a.set_ylim(*ylim)
 
 plt.tight_layout()
-plt.savefig('timelines.png', dpi=150)
+plt.savefig(OUTFILE, dpi=150)
 plt.close()
-print("Saved timelines.png")
+print(f"Saved {OUTFILE}")
